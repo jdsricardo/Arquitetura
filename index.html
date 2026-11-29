@@ -413,7 +413,7 @@
       try {
         response = await fetch(url, options);
       } catch {
-        throw new Error("Não foi possível conectar à API. Confira se o servidor está rodando em 127.0.0.1:8000.");
+        throw new Error("Não foi possível conectar à API. Confira se o servidor está rodando.");
       }
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) {

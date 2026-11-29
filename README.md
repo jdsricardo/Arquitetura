@@ -14,9 +14,21 @@ Na pasta do projeto:
 python server.py
 ```
 
+Em macOS e Linux, use `python3 server.py` caso o comando `python` não exista.
+
 Abra http://127.0.0.1:8000. Crie uma conta, faça um crédito e registre um débito. Para consultar o saldo em outro momento, preencha a data no painel. Encerre o servidor com `Ctrl+C`.
 
-O arquivo `ledger.db` é criado automaticamente e mantém os dados entre execuções. Para usar outro caminho, defina a variável de ambiente `LEDGER_DB`; a pasta de destino precisa existir. O banco local e os caches de Python ficam fora do versionamento pelo `.gitignore`.
+O arquivo `ledger.db` é criado automaticamente e mantém os dados entre execuções. Para usar outro caminho, defina a variável de ambiente `LEDGER_DB`; a pasta de destino precisa existir.
+
+Se a porta 8000 já estiver em uso, escolha outra com `LEDGER_PORT` e abra o endereço correspondente:
+
+```powershell
+$env:LEDGER_PORT = "8080"; python server.py   # PowerShell
+```
+
+```sh
+LEDGER_PORT=8080 python3 server.py            # macOS / Linux
+``` O banco local e os caches de Python ficam fora do versionamento pelo `.gitignore`.
 
 ## API
 

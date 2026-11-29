@@ -8,7 +8,9 @@ import json
 import os
 from pathlib import Path
 import re
+import socket
 import sqlite3
+import sys
 from urllib.parse import parse_qs, urlparse
 
 from ledger import (
@@ -163,15 +165,43 @@ class LedgerHandler(BaseHTTPRequestHandler):
         super().log_message(format, *args)
 
 
+class LedgerHTTPServer(ThreadingHTTPServer):
+    """Fails fast when the port is taken instead of sharing it with another process."""
+
+    # On Windows, SO_REUSEADDR lets two processes listen on the same port.
+    allow_reuse_address = sys.platform != "win32"
+
+    def server_bind(self) -> None:
+        exclusive = getattr(socket, "SO_EXCLUSIVEADDRUSE", None)
+        if exclusive is not None:
+            self.socket.setsockopt(socket.SOL_SOCKET, exclusive, 1)
+        super().server_bind()
+
+
 def main() -> None:
     database_path = os.environ.get("LEDGER_DB", "ledger.db")
+    port_text = os.environ.get("LEDGER_PORT", "8000")
+    if not port_text.isdigit() or not 1 <= int(port_text) <= 65535:
+        raise SystemExit(
+            f"LEDGER_PORT must be a number between 1 and 65535, got {port_text!r}"
+        )
+    port = int(port_text)
     handler = type(
         "ConfiguredLedgerHandler",
         (LedgerHandler,),
         {"ledger": Ledger(database_path)},
     )
-    server = ThreadingHTTPServer(("127.0.0.1", 8000), handler)
-    print(f"Ledger API listening on http://127.0.0.1:8000 (database: {database_path})")
+    try:
+        server = LedgerHTTPServer(("127.0.0.1", port), handler)
+    except OSError as exc:
+        raise SystemExit(
+            f"Could not listen on 127.0.0.1:{port} ({exc.strerror}). "
+            "The port may be in use; set LEDGER_PORT to another port, e.g. 8080."
+        ) from None
+    print(
+        f"Ledger API listening on http://127.0.0.1:{port} (database: {database_path})",
+        flush=True,
+    )
     try:
         server.serve_forever()
     except KeyboardInterrupt:
